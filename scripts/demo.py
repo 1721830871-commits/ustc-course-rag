@@ -67,7 +67,7 @@ class LexicalRetriever:
         return [dict(corpus.chunks[selected[rid]]) for rid in ranking[:limit]], False
 
 
-def run(args):
+def prepare(args):
     corpus = Corpus(args.data)
     if (args.reranker or args.strategy == "always_rerank") and not (args.encoder and args.reranker):
         raise ValueError("Cross-encoder reranking requires --encoder and --reranker")
@@ -86,13 +86,17 @@ def run(args):
         retriever = LexicalRetriever(corpus)
         backend = "bm25"
     policy = CourseAgentPolicy(catalog=ScopeCatalog(corpus.courses, corpus.terms), retriever=retriever)
-    plan = policy.run(args.question, strategy=args.strategy)
+    return corpus, policy, backend
+
+
+def query(args, question, corpus, policy, backend):
+    plan = policy.run(question, strategy=args.strategy)
     if args.expand:
-        plan = expand(args.question, plan, corpus.reviews)
+        plan = expand(question, plan, corpus.reviews)
     output = None
     if args.generate and plan["action"] == "answer":
         from course_agent_grounded_generation_v3 import generate
-        output = generate(args.question, plan["evidence"])
+        output = generate(question, plan["evidence"])
     result = present_plan(plan, output)
     result["retrieval_backend"] = backend
     if not args.generate and result["action"] == "answer":
@@ -100,15 +104,23 @@ def run(args):
     return result
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def run(args):
+    return query(args, args.question, *prepare(args))
+
+
+def add_pipeline_arguments(parser):
     parser.add_argument("--data", type=Path, default=ROOT / "examples/reviews.json")
-    parser.add_argument("--question", default=DEFAULT_QUESTION)
     parser.add_argument("--encoder", type=Path, help="Local bge-small-zh-v1.5 directory")
     parser.add_argument("--reranker", type=Path, help="Local bge-reranker-base directory")
     parser.add_argument("--strategy", choices=["fixed_fusion", "always_rerank"], default="fixed_fusion")
     parser.add_argument("--expand", action="store_true", help="Apply bounded, same-review expansion")
     parser.add_argument("--generate", action="store_true", help="Run the local MLX grounded-v3 reader")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    add_pipeline_arguments(parser)
+    parser.add_argument("--question", default=DEFAULT_QUESTION)
     args = parser.parse_args()
     print(json.dumps(run(args), ensure_ascii=False, indent=2))
 

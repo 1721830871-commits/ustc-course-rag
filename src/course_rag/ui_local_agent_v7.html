@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>课证 · 本地课程问答</title>
+<style>
+:root{--ink:#163339;--muted:#526e72;--paper:#f2f5f1;--accent:#087f78;--line:#d4dfd8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+main{max-width:850px;margin:0 auto;padding:clamp(16px,5vw,48px) 20px}
+header{border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:25px}
+h1{font-size:clamp(26px,5vw,38px);margin:.1em 0}h2{font-size:22px}h3{font-size:17px}
+h2,h3,p{margin:.55em 0}.muted,small{color:var(--muted)}
+.card{background:white;border:1px solid var(--line);border-radius:10px;padding:clamp(15px,4vw,28px);margin:18px 0}
+label{display:block;font-weight:650}textarea,button{font:inherit;border:1px solid #bbceca;border-radius:6px}
+textarea{width:100%;min-height:94px;padding:10px;resize:vertical;color:var(--ink);margin:8px 0}
+button{background:var(--accent);color:white;cursor:pointer;padding:8px 22px}
+button:disabled{opacity:.55;cursor:wait}a{color:var(--accent)}summary{cursor:pointer}
+blockquote{margin:8px 0 16px;padding:2px 14px;border-left:3px solid #bdcfc8;white-space:pre-wrap}
+article{border-top:1px solid var(--line);padding-top:8px}.source{white-space:pre-wrap;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+</style>
+</head>
+<body><main>
+<header><p class="muted">USTC · 课程证据台</p><h1>本地课程问答</h1></header>
+<form class="card" id="ask"><label for="question">你想从历史点评中了解什么？</label>
+<textarea id="question" name="question" maxlength="500" required placeholder="写明课程名、任课教师和想查询的学期。">示例甲老师的《回声设计实验》2025秋作业要求提交什么？</textarea>
+<button id="send" type="submit">查询点评</button></form>
+<p id="status" role="status" aria-live="polite"></p><section class="card" id="result" hidden aria-live="polite"></section>
+</main><script>
+"use strict";
+const form=document.getElementById("ask"), input=document.getElementById("question");
+const statusNode=document.getElementById("status"), output=document.getElementById("result");
+function put(parent, tag, text, className) {
+  const node=document.createElement(tag);
+  if(text!==undefined) node.textContent=text;
+  if(className) node.className=className;
+  parent.append(node); return node;
+}
+function localLink(parent,id,start,end,label){
+  const a=put(parent,"a",label);
+  a.href="/review/"+id+"?start="+start+"&end="+end; a.target="_blank"; a.rel="noopener";
+}
+function show(r) {
+  output.replaceChildren();
+  const titles={evidence_ready:"已检索到的证据",answer:"有据回答",clarify:"请补充课程信息",insufficient:"现有点评依据不足",generation_error:"回答生成失败"};
+  output.dataset.action=r.action;
+  put(output,"h2",titles[r.action]||r.action);
+  const scope=r.scope||{};
+  put(output,"p",[scope.course_id?"课程编号 "+scope.course_id:null,scope.teacher_group,scope.term].filter(Boolean).join(" · "),"muted");
+  for(const claim of r.claims) {
+    const item=put(output,"article"); put(item,"p",claim.text,"claim");
+    for(const c of claim.citations) {
+      const quote=put(item,"blockquote"); put(quote,"span",c.quote,"quote");
+      if(c.location) {
+        put(quote,"br");
+        localLink(quote,c.review_id,c.location.start,c.location.end,"点评 "+c.review_id+" · "+c.location.term+" · 核对引文");
+      }
+    }
+  }
+  if(r.message) put(output,"p",r.message,"message");
+  if(r.choice_details?.length) {
+    const list=put(output,"ul");
+    for(const c of r.choice_details) put(list,"li",c.name+" · "+c.teacher_group+" · 课程编号 "+c.course_id);
+  }
+  if(r.evidence.length) {
+    const details=put(output,"details"); details.open=r.action==="evidence_ready";
+    put(details,"summary","查看 "+r.evidence.length+" 条点评片段");
+    for(const e of r.evidence) {
+      const item=put(details,"article");
+      put(item,"h3","点评 "+e.review_id+" · "+e.teacher_group+" · "+e.term);
+      put(item,"p",e.excerpt,"source");
+      localLink(item,e.review_id,e.start,e.end,"本地全文 [ "+e.start+", "+e.end+" )");
+    }
+  }
+  output.hidden=false;
+}
+form.addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(!input.value.trim()){input.focus();return}
+  const button=document.getElementById("send"); if(button.disabled) return;
+  button.disabled=true; output.hidden=true; output.replaceChildren(); statusNode.textContent="正在读取本地点评…";
+  try {
+    const response=await fetch("/api/ask",{method:"POST",headers:{"Content-Type":"application/json"},
+                body:JSON.stringify({question:input.value})});
+    const reply=await response.json();
+    if(!response.ok||reply.ok!==true) throw new Error(reply.error||"暂时无法读取回答。");
+    show(reply.result); statusNode.textContent="";
+  } catch(error){statusNode.textContent=error.message||"本机连接失败，请重新查询。"}
+  finally {button.disabled=false}
+});
+</script></body></html>

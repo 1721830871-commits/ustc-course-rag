@@ -21,6 +21,16 @@ python scripts/benchmark_scoring.py
 
 基础演示采用 BM25 检索，不调用大模型。返回 `evidence_ready` 表示已选出可交给阅读器的材料。若用户范围存在歧义或缺少相关证据，分别返回 `clarify`、`insufficient`。
 
+## 浏览器演示
+
+在项目根目录运行：
+
+```bash
+python scripts/serve_course_agent_release_v7.py --port 18877
+```
+
+打开 <http://127.0.0.1:18877/>，提交已填好的合成课程问题。点“本地全文”可查看对应点评并高亮命中片段。若按下文配置本地模型，在启动命令后加入 `--generate` 即可查看生成结论及“核对引文”链接，点击会高亮所引的具体句子。网页与命令行复用同一份课程范围、检索及证据处理代码，默认仅监听本机。
+
 ## 模型推理
 
 基础环境另装 `python -m pip install -r requirements-reranker.txt`。将可合法获取的 BAAI/bge-small-zh-v1.5 与 BAAI/bge-reranker-base 模型及分词器放到本机目录后，可运行以下命令。模型从指定目录加载。
