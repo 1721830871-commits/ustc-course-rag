@@ -1,0 +1,7 @@
+[
+  {"review_id":1, "course_id":1, "name":"回声设计实验", "teacher_group":"示例甲", "term":"2025秋", "source":"synthetic:1", "text":"作业要求是提交一张虚构城市的声音地图。每张地图配一段自行编写的图例说明。"},
+  {"review_id":2, "course_id":1, "name":"回声设计实验", "teacher_group":"示例甲", "term":"2025秋", "source":"synthetic:2", "text":"期末考核采用口试，需要解释自己绘制的回声路径。"},
+  {"review_id":3, "course_id":1, "name":"回声设计实验", "teacher_group":"示例甲", "term":"2024秋", "source":"synthetic:3", "text":"这一学期的作业是提交两套虚构车站的音标，不要求绘制地图。"},
+  {"review_id":4, "course_id":2, "name":"回声设计实验", "teacher_group":"示例乙", "term":"2025秋", "source":"synthetic:4", "text":"作业要求是交一份纸雕看台的设计稿。"},
+  {"review_id":5, "course_id":3, "name":"云塔原型工坊", "teacher_group":"示例丙", "term":"2025秋", "source":"synthetic:5", "text":"每组提交一个虚构云塔模型，并在展示会上解释塔顶的拼接方式。"}
+]

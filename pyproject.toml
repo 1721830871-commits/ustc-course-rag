@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ustc-course-rag"
+version = "0.2.0"
+description = "Scoped retrieval and grounded answers for historical course reviews"
+requires-python = ">=3.12,<3.13"
+dependencies = ["numpy==1.26.4", "scikit-learn==1.5.2"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
